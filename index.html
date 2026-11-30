@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Altavista · Ventas, metas y comisiones</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#0B2545;--navy2:#13315C;--teal:#0FA3A3;--teal2:#7FDBDA;--amber:#F2A93B;--rose:#E0455A;--green:#1FA971;--ink:#1B2430;--mute:#6B7787;--line:#E4E9F1;--bg:#F3F6FB;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:linear-gradient(120deg,var(--navy),var(--navy2) 60%,#1B4B7F);color:#fff;padding:22px 28px 16px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.kicker{letter-spacing:.14em;font-size:11px;opacity:.75;font-weight:600}
+h1{margin:4px 0 10px;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.meta{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;opacity:.92}
+.meta b{color:var(--teal2)}
+.btn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:600;font-size:13px}
+.btn:hover{background:rgba(255,255,255,.24)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.filters label{display:flex;flex-direction:column;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;opacity:.85;gap:4px}
+.filters select{background:#fff;color:var(--ink);border:0;border-radius:8px;padding:6px 8px;font-size:13px;min-width:130px}
+.note-f{font-size:11.5px;opacity:.8;align-self:flex-end;padding-bottom:8px}
+nav.tabs{display:flex;gap:6px;padding:12px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;overflow-x:auto}
+nav.tabs button{border:0;background:transparent;padding:9px 14px;border-radius:9px;cursor:pointer;color:var(--mute);font-weight:600;font-size:13.5px;white-space:nowrap}
+nav.tabs button.on{background:var(--navy);color:#fff}
+main{padding:22px 28px 40px}
+section{display:none}
+section.on{display:block}
+.sec-h{display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px;gap:10px;flex-wrap:wrap}
+.sec-h h2{margin:0;font-size:18px}
+.sec-h p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(11,37,69,.06);border-top:4px solid var(--teal)}
+.kpi.warn{border-top-color:var(--amber)} .kpi.bad{border-top-color:var(--rose)} .kpi.nav{border-top-color:var(--navy2)}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);font-weight:700}
+.kpi .v{font-size:23px;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:980px){.grid2,.grid3{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(11,37,69,.06);margin-bottom:14px;min-width:0}
+.card h3{margin:0 0 4px;font-size:14.5px}
+.card .sub{font-size:12px;color:var(--mute);margin-bottom:10px}
+.chart{position:relative;height:300px}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{position:sticky;top:0;background:#F7F9FC;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding:9px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:hover td{background:#FAFCFF}
+.tbl{max-height:560px;overflow:auto;border-radius:10px;border:1px solid var(--line)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.p-ok{background:#E3F6EE;color:#14764F}.p-warn{background:#FFF2DC;color:#95601A}.p-bad{background:#FDE7EA;color:#A3243A}.p-na{background:#EEF1F5;color:#5D6878}
+.bar{height:8px;background:#EEF1F5;border-radius:99px;width:130px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:8px}
+.bar i{display:block;height:100%;border-radius:99px}
+.cell{text-align:center;font-weight:700;font-variant-numeric:tabular-nums;border-radius:8px;padding:8px 6px;color:#fff;min-width:86px}
+.c-ok{background:var(--green)}.c-warn{background:var(--amber);color:#3D2A05}.c-bad{background:var(--rose)}.c-na{background:#D9DFE8;color:#4A5566}
+.stack{display:flex;flex-direction:column;gap:8px}
+.stepbox{counter-reset:s}
+.step{display:flex;gap:12px;margin:8px 0;align-items:flex-start}
+.step b.num{min-width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.quote{border-left:4px solid var(--teal);padding:8px 14px;background:#F4FBFB;border-radius:0 10px 10px 0;margin:10px 0;line-height:1.5}
+.warnbox{border-left:4px solid var(--amber);padding:8px 14px;background:#FFF9EE;border-radius:0 10px 10px 0;margin:10px 0;line-height:1.5}
+.comp{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.comp h4{margin:0 0 4px}
+.comp a{color:var(--teal);font-size:12px;word-break:break-all}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.ctrl span{background:#EEF8F4;color:#14764F;padding:5px 10px;border-radius:8px;font-weight:600}
+.small{font-size:12px;color:var(--mute)}
+.btn-l{background:var(--navy);color:#fff;border:0;padding:9px 16px;border-radius:9px;cursor:pointer;font-weight:700;font-size:13px}
+.btn-l:hover{background:var(--navy2)}
+.btn-l.sec{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.inp{display:block;width:100%;max-width:420px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;margin-top:6px}
+@media print{
+  nav.tabs,.filters,.btn,.no-print{display:none!important}
+  header{background:#fff!important;color:#000}
+  .filters{display:none}
+  main{padding:0}
+  section{display:block!important;page-break-after:always}
+  .card,.kpi{box-shadow:none;border:1px solid #ccc}
+  .tbl{max-height:none;overflow:visible}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div>
+      <div class="kicker">SUMINISTROS ALTAVISTA S.A. · ANALÍTICA I&amp;AC</div>
+      <h1>Ventas, metas y comisiones</h1>
+      <div class="meta">
+        <span>Fecha de corte (venta más reciente): <b id="h-corte"></b></span>
+        <span>Última actualización exitosa: <b id="h-ult"></b></span>
+        <span>Entregas cargadas: <b id="h-lotes"></b></span>
+      </div>
+    </div>
+    <button class="btn no-print" onclick="window.print()">Imprimir</button>
+  </div>
+  <div class="filters no-print">
+    <label>Mes<select id="f-mes"></select></label>
+    <label>Región<select id="f-region"></select></label>
+    <label>Marca<select id="f-marca"></select></label>
+    <label>Segmento*<select id="f-seg"></select></label>
+    <label>Categoría*<select id="f-cat"></select></label>
+    <label>Producto*<select id="f-prod"></select></label>
+    <div class="note-f">* Segmento, categoría y producto afectan solo a «Concentración». Las comisiones siempre se calculan por grupo completo.</div>
+  </div>
+</header>
+<nav class="tabs no-print" id="tabs">
+  <button data-t="resumen" class="on">Resumen</button>
+  <button data-t="ejecutivos">Ejecutivos y comisiones</button>
+  <button data-t="marcas">Marcas vs. meta</button>
+  <button data-t="concentracion">Concentración de venta</button>
+  <button data-t="calidad">Novedades y calidad</button>
+  <button data-t="operacion">Operación</button>
+  <button data-t="mercado">Mercado y recomendación</button>
+  <button data-t="admin" id="tab-admin" style="display:none">Administración</button>
+</nav>
+<main>
+
+<section id="s-admin">
+  <div class="sec-h"><div><h2>Administración de datos</h2><p>Para quien carga las entregas. Las entregas se guardan en el servidor y el enlace de consulta no cambia.</p></div></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>1. Acceso</h3>
+      <input id="a-token" type="password" placeholder="Clave de administración" class="inp">
+      <h3 style="margin-top:14px">2. Entregas</h3>
+      <div class="sub">Suba las entregas .xlsx (L001, L002…). Las que ya estén cargadas se ignoran; el orden no importa.</div>
+      <input id="a-files" type="file" accept=".xlsx" multiple class="inp">
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn-l" id="a-cargar">Cargar y publicar</button>
+        <button class="btn-l sec" id="a-revertir">Revertir última publicación</button>
+      </div>
+      <div id="a-log" class="small" style="margin-top:12px;line-height:1.5"></div>
+    </div>
+    <div class="card"><h3>Estado publicado</h3><div id="a-estado" class="small">Cargando…</div></div>
+  </div>
+</section>
+
+<section id="s-resumen" class="on">
+  <div class="sec-h"><div><h2>¿Quién alcanza su meta y cuánto se paga?</h2><p id="r-sub"></p></div></div>
+  <div class="kpis" id="r-kpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Venta neta vs. meta por mes</h3><div class="sub">Barras: venta y meta · línea: cumplimiento (meta = 100 %)</div><div class="chart"><canvas id="c-mes"></canvas></div></div>
+    <div class="card"><h3>Comisión por ejecutivo</h3><div class="sub">Suma de comisiones por grupo (USD)</div><div class="chart"><canvas id="c-com"></canvas></div></div>
+  </div>
+  <div class="card"><h3>Ranking de ejecutivos</h3><div class="sub">Filtrado por mes, región y marca. Cumplimiento = venta neta con meta ÷ meta.</div>
+    <div class="tbl"><table id="t-rank"></table></div></div>
+  <div class="ctrl no-print" id="r-ctrl"></div>
+</section>
+
+<section id="s-ejecutivos">
+  <div class="sec-h"><div><h2>Ejecutivos y comisiones por grupo</h2><p>Un grupo = mes × ejecutivo × marca. Tasa según tramo con el cumplimiento sin redondear (Tramos_Comision).</p></div></div>
+  <div class="card"><div class="tbl"><table id="t-grupos"></table></div></div>
+</section>
+
+<section id="s-marcas">
+  <div class="sec-h"><div><h2>Desviación frente a la meta por marca</h2><p>Verde ≥ 100 % · ámbar 90–99,99 % · rojo &lt; 90 %. Gris = sin meta.</p></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Venta vs. meta por marca</h3><div class="sub">Filtrado por mes y región</div><div class="chart"><canvas id="c-marca"></canvas></div></div>
+    <div class="card"><h3>Brechas más grandes</h3><div class="sub">Venta neta − meta (negativo = faltante)</div><div class="tbl"><table id="t-brecha"></table></div></div>
+  </div>
+  <div class="card"><h3>Cumplimiento por ejecutivo, marca y mes</h3><div class="sub">Sin filtro de mes: muestra todas las entregas cargadas</div><div class="tbl"><table id="t-matriz"></table></div></div>
+</section>
+
+<section id="s-concentracion">
+  <div class="sec-h"><div><h2>¿Dónde está concentrada la venta?</h2><p>Venta neta de líneas válidas y vigentes. Afectada por todos los filtros.</p></div></div>
+  <div class="grid3">
+    <div class="card"><h3>Por región (cliente)</h3><div class="chart" style="height:250px"><canvas id="c-reg"></canvas></div></div>
+    <div class="card"><h3>Por segmento</h3><div class="chart" style="height:250px"><canvas id="c-seg"></canvas></div></div>
+    <div class="card"><h3>Por categoría</h3><div class="chart" style="height:250px"><canvas id="c-cat"></canvas></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Productos</h3><div class="sub">Participación sobre la venta filtrada</div><div class="tbl"><table id="t-prod"></table></div></div>
+    <div class="card"><h3>Clientes</h3><div class="sub">Top por venta neta</div><div class="tbl"><table id="t-cli"></table></div></div>
+  </div>
+</section>
+
+<section id="s-calidad">
+  <div class="sec-h"><div><h2>Registro de novedades y nota de calidad</h2><p>Cada fila que no entró tal cual: repetición, rechazo, conflicto o corrección, con su lote y su motivo.</p></div>
+  <button class="btn no-print" style="background:var(--navy);" onclick="window.print()">Imprimir</button></div>
+  <div class="kpis" id="q-kpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Nota de calidad de datos</h3><div id="q-nota"></div></div>
+    <div class="card"><h3>Entregas cargadas</h3><div class="tbl"><table id="t-lotes"></table></div></div>
+  </div>
+  <div class="card"><div class="sec-h" style="margin:0 0 10px"><div><h3 style="margin:0">Registro de novedades</h3></div>
+    <div class="no-print"><select id="q-tipo" class="" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line)"></select></div></div>
+    <div class="tbl"><table id="t-nov"></table></div></div>
+</section>
+
+<section id="s-operacion">
+  <div class="sec-h"><div><h2>Manual de operación</h2><p>Para quien actualiza el informe. Máximo 10 pasos.</p></div></div>
+  <div class="grid2">
+    <div class="card stepbox" id="op-pasos"></div>
+    <div class="card" id="op-super"></div>
+  </div>
+</section>
+
+<section id="s-mercado">
+  <div class="sec-h"><div><h2>Mercado y recomendación</h2><p>Competidores reales en suministros de oficina en Ecuador, con su fuente pública.</p></div></div>
+  <div class="grid2">
+    <div class="card" id="mk-comp"></div>
+    <div class="card" id="mk-rec"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+let D = null;
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const nf = (n, d = 2) => n == null || isNaN(n) ? '—' : Number(n).toLocaleString('es-EC', {minimumFractionDigits: d, maximumFractionDigits: d});
+const usd = n => n == null ? '—' : (n < 0 ? '−$ ' + nf(-n) : '$ ' + nf(n));
+const pc = (n, d = 1) => n == null ? '—' : nf(n * 100, d) + ' %';
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const mesLbl = m => { const [y, mm] = m.split('-'); return MESES[+mm - 1] + ' ' + y; };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clsCum = c => c == null ? 'na' : c >= 1 ? 'ok' : c >= 0.9 ? 'warn' : 'bad';
+const pill = (c, txt) => `<span class="pill p-${clsCum(c)}">${txt}</span>`;
+const barHTML = c => c == null ? '<span class="small">Sin meta</span>' :
+  `<span class="bar"><i style="width:${Math.min(c * 100, 130) / 1.3}%;background:${c >= 1 ? 'var(--green)' : c >= 0.9 ? 'var(--amber)' : 'var(--rose)'}"></i></span>${pc(c)}`;
+const charts = {};
+function chart(id, cfg) {
+  if (typeof Chart === 'undefined') { const c = $(id); if (c) c.parentElement.innerHTML = '<div class="small">Gráfica no disponible sin conexión (las tablas sí muestran los datos).</div>'; return; }
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), cfg);
+}
+const PAL = ['#0B2545','#0FA3A3','#F2A93B','#E0455A','#1FA971','#7A8BB0','#8E6CD8','#4B9CD3'];
+const uniq = (arr) => [...new Set(arr)].sort();
+
+/* ---------- estado y filtros ---------- */
+const S = {mes:'Todos', region:'Todas', marca:'Todas', seg:'Todos', cat:'Todas', prod:'Todos'};
+function llenaSelect(id, vals, key, todos) {
+  const el = $(id);
+  el.innerHTML = [`<option value="${S[key]}">${todos}</option>`, ...vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`)].join('');
+  el.value = S[key];
+  el.onchange = () => { S[key] = el.value; render(); };
+}
+function initFiltros() {
+  llenaSelect('f-mes', D.meses, 'mes', 'Todos los meses');
+  llenaSelect('f-region', uniq(D.grupos.map(g => g.region)), 'region', 'Todas');
+  llenaSelect('f-marca', uniq(D.grupos.map(g => g.marca)), 'marca', 'Todas');
+  llenaSelect('f-seg', uniq(D.lineas.map(l => l.segmento)), 'seg', 'Todos');
+  llenaSelect('f-cat', uniq(D.lineas.map(l => l.categoria)), 'cat', 'Todas');
+  llenaSelect('f-prod', uniq(D.lineas.map(l => l.producto_nombre)), 'prod', 'Todos');
+  $('h-corte').textContent = D.fecha_corte;
+  $('h-ult').textContent = D.ultima_actualizacion_ok_ecuador + ' (hora Ecuador)';
+  $('h-lotes').textContent = D.lotes.filter(l => !l.estado).map(l => l.lote).join(' + ');
+}
+function G() {
+  return D.grupos.filter(g => (S.mes === 'Todos' || g.mes === S.mes) && (S.region === 'Todas' || g.region === S.region) && (S.marca === 'Todas' || g.marca === S.marca));
+}
+function L() {
+  return D.lineas.filter(l => (S.mes === 'Todos' || l.mes === S.mes) && (S.region === 'Todas' || l.region === S.region) &&
+    (S.marca === 'Todas' || l.marca === S.marca) && (S.seg === 'Todos' || l.segmento === S.seg) &&
+    (S.cat === 'Todas' || l.categoria === S.cat) && (S.prod === 'Todos' || l.producto_nombre === S.prod));
+}
+function resume(gs) {
+  let venta = 0, comision = 0, meta = 0, ventaConMeta = 0, ok = 0, n = 0;
+  for (const g of gs) {
+    venta += g.venta; comision += g.comision;
+    if (g.meta != null) { meta += g.meta; ventaConMeta += g.venta; n++; if (g.alcanza_meta) ok++; }
+  }
+  return {venta, comision, meta, cumpl: meta ? ventaConMeta / meta : null, brecha: ventaConMeta - meta, ok, n};
+}
+function sumPor(arr, key, campo = 'venta') {
+  const m = new Map();
+  for (const x of arr) m.set(x[key], (m.get(x[key]) || 0) + x[campo]);
+  return m;
+}
+
+/* ---------- RESUMEN ---------- */
+function renderResumen() {
+  const gs = G(), r = resume(gs);
+  $('r-sub').textContent = `${gs.length} grupos en la vista · ${S.mes === 'Todos' ? 'todos los meses' : mesLbl(S.mes)}`;
+  $('r-kpis').innerHTML = [
+    ['Venta neta', usd(r.venta), 'Suma de líneas válidas y vigentes', 'kpi'],
+    ['Meta', usd(r.meta), `Sobre ${r.n} grupos con meta`, 'kpi nav'],
+    ['Cumplimiento', pc(r.cumpl), `Brecha ${usd(r.brecha)}`, r.cumpl >= 1 ? 'kpi' : (r.cumpl >= .9 ? 'kpi warn' : 'kpi bad')],
+    ['Comisión total', usd(r.comision), 'Suma de comisiones por grupo', 'kpi'],
+    ['Grupos que alcanzan meta', `${r.ok} / ${r.n}`, 'Venta ≥ meta', r.ok / Math.max(r.n, 1) >= .5 ? 'kpi' : 'kpi warn']
+  ].map(k => `<div class="${k[3]}"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
+
+  // Serie mensual
+  const meses = S.mes === 'Todos' ? D.meses : [S.mes];
+  const vm = meses.map(m => resume(gs.filter(g => g.mes === m)));
+  chart('c-mes', {type: 'bar', data: {labels: meses.map(mesLbl), datasets: [
+    {label: 'Venta neta', data: vm.map(x => +x.venta.toFixed(2)), backgroundColor: '#0FA3A3', borderRadius: 6, order: 2},
+    {label: 'Meta', data: vm.map(x => +x.meta.toFixed(2)), backgroundColor: '#C9D3E3', borderRadius: 6, order: 3},
+    {label: 'Cumplimiento', type: 'line', data: vm.map(x => x.cumpl == null ? null : +(x.cumpl * 100).toFixed(1)), borderColor: '#F2A93B', backgroundColor: '#F2A93B', yAxisID: 'y1', tension: .3, pointRadius: 5, order: 1}
+  ]}, options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+    scales: {y: {ticks: {callback: v => '$' + nf(v, 0)}}, y1: {position: 'right', grid: {drawOnChartArea: false}, ticks: {callback: v => v + ' %'}}},
+    plugins: {legend: {position: 'bottom'}}}});
+
+  // Comisión por ejecutivo
+  const ej = new Map();
+  for (const g of gs) { const k = g.ejecutivo_nombre; ej.set(k, (ej.get(k) || 0) + g.comision); }
+  const ejs = [...ej.entries()].sort((a, b) => b[1] - a[1]);
+  chart('c-com', {type: 'bar', data: {labels: ejs.map(e => e[0].replace('EJECUTIVO ', '')), datasets: [
+    {label: 'Comisión USD', data: ejs.map(e => +e[1].toFixed(2)), backgroundColor: ejs.map((_, i) => PAL[i % PAL.length]), borderRadius: 6}
+  ]}, options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}},
+    scales: {x: {ticks: {callback: v => '$' + nf(v, 0)}}}}});
+
+  // Ranking
+  const byEj = new Map();
+  for (const g of gs) {
+    if (!byEj.has(g.ejecutivo)) byEj.set(g.ejecutivo, {nombre: g.ejecutivo_nombre, region: g.region, gs: []});
+    byEj.get(g.ejecutivo).gs.push(g);
+  }
+  const rank = [...byEj.values()].map(x => ({...x, ...resume(x.gs)})).sort((a, b) => b.comision - a.comision || b.venta - a.venta);
+  $('t-rank').innerHTML = `<thead><tr><th>#</th><th>Ejecutivo</th><th>Región</th><th class="n">Venta</th><th class="n">Meta</th><th>Cumplimiento</th><th class="n">Brecha</th><th class="n">Grupos OK</th><th class="n">Comisión</th></tr></thead><tbody>` +
+    rank.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.nombre)}</b></td><td>${esc(x.region)}</td><td class="n">${usd(x.venta)}</td><td class="n">${usd(x.meta)}</td><td>${barHTML(x.cumpl)}</td><td class="n">${usd(x.brecha)}</td><td class="n">${x.ok} / ${x.n}</td><td class="n"><b>${usd(x.comision)}</b></td></tr>`).join('') + '</tbody>';
+  $('r-ctrl').innerHTML = `<span>Cuadre: metas fuente ${usd(D.control.total_meta_fuente)} = metas en grupos ${usd(D.control.total_meta_en_grupos)}</span><span>Venta de líneas ${usd(D.control.total_venta_lineas)} = venta de grupos ${usd(D.control.total_venta_grupos)}</span>`;
+}
+
+/* ---------- EJECUTIVOS ---------- */
+function renderEjecutivos() {
+  const gs = G().slice().sort((a, b) => a.mes.localeCompare(b.mes) || a.ejecutivo.localeCompare(b.ejecutivo) || a.marca.localeCompare(b.marca));
+  $('t-grupos').innerHTML = `<thead><tr><th>Mes</th><th>Ejecutivo</th><th>Región</th><th>Marca</th><th class="n">Meta</th><th class="n">Venta neta</th><th>Cumplimiento</th><th class="n">Brecha</th><th class="n">Tasa</th><th class="n">Comisión</th><th>Estado</th></tr></thead><tbody>` +
+    gs.map(g => `<tr><td>${mesLbl(g.mes)}</td><td><b>${esc(g.ejecutivo_nombre)}</b></td><td>${esc(g.region)}</td><td>${esc(g.marca)}</td>
+      <td class="n">${g.meta == null ? '—' : usd(g.meta)}</td><td class="n">${usd(g.venta)}</td><td>${barHTML(g.cumplimiento)}</td>
+      <td class="n">${g.brecha == null ? '—' : usd(g.brecha)}</td><td class="n">${g.meta == null ? '—' : pc(g.tasa, 0)}</td><td class="n"><b>${usd(g.comision)}</b></td>
+      <td>${g.estado === 'Sin meta' ? '<span class="pill p-na">Sin meta</span>' : pill(g.cumplimiento, g.cumplimiento >= 1 ? 'Alcanza' : g.cumplimiento >= .9 ? 'Tramo 1 %' : 'Bajo 90 %')}</td></tr>`).join('') + '</tbody>';
+}
+
+/* ---------- MARCAS ---------- */
+function renderMarcas() {
+  const gs = G();
+  const marcas = uniq(gs.map(g => g.marca));
+  const mv = marcas.map(m => resume(gs.filter(g => g.marca === m)));
+  chart('c-marca', {type: 'bar', data: {labels: marcas, datasets: [
+    {label: 'Venta neta', data: mv.map(x => +x.venta.toFixed(2)), backgroundColor: '#0FA3A3', borderRadius: 6},
+    {label: 'Meta', data: mv.map(x => +x.meta.toFixed(2)), backgroundColor: '#C9D3E3', borderRadius: 6}
+  ]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {position: 'bottom'}},
+    scales: {y: {ticks: {callback: v => '$' + nf(v, 0)}}}}});
+  const conBrecha = gs.filter(g => g.brecha != null).sort((a, b) => a.brecha - b.brecha).slice(0, 10);
+  $('t-brecha').innerHTML = `<thead><tr><th>Mes</th><th>Ejecutivo</th><th>Marca</th><th class="n">Meta</th><th class="n">Venta</th><th class="n">Brecha</th></tr></thead><tbody>` +
+    conBrecha.map(g => `<tr><td>${mesLbl(g.mes)}</td><td>${esc(g.ejecutivo_nombre)}</td><td>${esc(g.marca)}</td><td class="n">${usd(g.meta)}</td><td class="n">${usd(g.venta)}</td><td class="n" style="color:${g.brecha < 0 ? 'var(--rose)' : 'var(--green)'}"><b>${usd(g.brecha)}</b></td></tr>`).join('') + '</tbody>';
+  // matriz ejecutivo x marca x mes (sin filtro de mes)
+  const base = D.grupos.filter(g => (S.region === 'Todas' || g.region === S.region) && (S.marca === 'Todas' || g.marca === S.marca));
+  const filas = uniq(base.map(g => g.ejecutivo + '|' + g.marca));
+  $('t-matriz').innerHTML = `<thead><tr><th>Ejecutivo</th><th>Marca</th>${D.meses.map(m => `<th class="n">${mesLbl(m)}</th>`).join('')}</tr></thead><tbody>` +
+    filas.map(k => {
+      const [e, mk] = k.split('|');
+      const ref = base.find(g => g.ejecutivo === e && g.marca_id === (base.find(x => x.ejecutivo === e && x.marca === mk) || {}).marca_id) || base.find(g => g.ejecutivo === e && g.marca === mk);
+      return `<tr><td><b>${esc(ref ? ref.ejecutivo_nombre : e)}</b></td><td>${esc(mk)}</td>` + D.meses.map(m => {
+        const g = base.find(x => x.ejecutivo === e && x.marca === mk && x.mes === m);
+        if (!g) return '<td class="n">—</td>';
+        const c = g.cumplimiento; const cl = c == null ? 'c-na' : c >= 1 ? 'c-ok' : c >= .9 ? 'c-warn' : 'c-bad';
+        return `<td class="n"><div class="cell ${cl}">${c == null ? 'Sin meta' : pc(c)}</div></td>`;
+      }).join('') + '</tr>';
+    }).join('') + '</tbody>';
+}
+
+/* ---------- CONCENTRACIÓN ---------- */
+function renderConcentracion() {
+  const ls = L(); const total = ls.reduce((s, l) => s + l.importe, 0);
+  const share = v => total ? v / total : 0;
+  const donut = (id, key) => {
+    const m = [...sumPor(ls, key, 'importe').entries()].sort((a, b) => b[1] - a[1]);
+    chart(id, {type: 'doughnut', data: {labels: m.map(x => x[0]), datasets: [{data: m.map(x => +x[1].toFixed(2)), backgroundColor: PAL, borderWidth: 0}]},
+      options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, font: {size: 11}}}}}});
+  };
+  donut('c-reg', 'region'); donut('c-seg', 'segmento'); donut('c-cat', 'categoria');
+  const prods = [...sumPor(ls, 'producto_nombre', 'importe').entries()].sort((a, b) => b[1] - a[1]);
+  const qty = new Map(); for (const l of ls) qty.set(l.producto_nombre, (qty.get(l.producto_nombre) || 0) + l.cantidad);
+  $('t-prod').innerHTML = `<thead><tr><th>Producto</th><th class="n">Unidades</th><th class="n">Venta</th><th>Participación</th></tr></thead><tbody>` +
+    prods.map(([p, v]) => `<tr><td>${esc(p)}</td><td class="n">${nf(qty.get(p), 0)}</td><td class="n">${usd(v)}</td><td><span class="bar"><i style="width:${Math.min(share(v) * 100 * 2, 100)}%;background:var(--teal)"></i></span>${pc(share(v))}</td></tr>`).join('') + '</tbody>';
+  const clis = [...sumPor(ls, 'cliente_nombre', 'importe').entries()].sort((a, b) => b[1] - a[1]);
+  $('t-cli').innerHTML = `<thead><tr><th>Cliente</th><th>Segmento</th><th>Región</th><th class="n">Venta</th><th>Participación</th></tr></thead><tbody>` +
+    clis.map(([c, v]) => { const ref = ls.find(l => l.cliente_nombre === c); return `<tr><td>${esc(c)}${ref && ref.cliente_estado === 'INACTIVO' ? ' <span class="small">(inactivo, ventas válidas)</span>' : ''}</td><td>${esc(ref.segmento)}</td><td>${esc(ref.region)}</td><td class="n">${usd(v)}</td><td>${pc(share(v))}</td></tr>`; }).join('') + '</tbody>';
+}
+
+/* ---------- CALIDAD ---------- */
+function renderCalidad() {
+  const N = D.novedades; const cnt = t => N.filter(n => n.tipo === t).length;
+  $('q-kpis').innerHTML = [
+    ['Líneas vigentes', D.control.lineas_vigentes, 'Versión final de cada línea', 'kpi'],
+    ['Rechazos', cnt('RECHAZO'), 'No entran al cálculo', 'kpi bad'],
+    ['Repeticiones', cnt('REPETICION'), 'Misma versión y contenido', 'kpi warn'],
+    ['Correcciones', cnt('CORRECCION'), 'Nueva versión reemplaza', 'kpi nav'],
+    ['Conflictos', cnt('CONFLICTO'), 'Se conserva lo cargado', 'kpi']
+  ].map(k => `<div class="${k[3]}"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
+  $('q-nota').innerHTML = '<ul style="margin:0;padding-left:18px;line-height:1.55">' + D.nota.map(t => `<li>${t}</li>`).join('') + '</ul>';
+  $('t-lotes').innerHTML = `<thead><tr><th>Lote</th><th>Archivo</th><th class="n">Filas</th><th class="n">Nuevas</th><th class="n">Corr.</th><th class="n">Rep.</th><th class="n">Rech.</th></tr></thead><tbody>` +
+    D.lotes.map(l => l.estado ? `<tr><td>${esc(l.lote)}</td><td colspan="6" class="small">${esc(l.archivo)} · ${esc(l.estado)}</td></tr>` :
+      `<tr><td><b>${esc(l.lote)}</b></td><td class="small">${esc(l.archivo)}</td><td class="n">${l.filas_ventas_leidas}</td><td class="n">${l.aceptadas_nuevas}</td><td class="n">${l.correcciones}</td><td class="n">${l.repeticiones}</td><td class="n">${l.rechazadas}</td></tr>`).join('') + '</tbody>';
+  const tipos = uniq(N.map(n => n.tipo));
+  const sel = $('q-tipo');
+  if (!sel.dataset.ok) { sel.dataset.ok = 1; sel.innerHTML = '<option value="">Todos los tipos</option>' + tipos.map(t => `<option>${t}</option>`).join(''); sel.onchange = renderNov; }
+  renderNov();
+}
+function renderNov() {
+  const t = $('q-tipo').value;
+  const rows = D.novedades.filter(n => !t || n.tipo === t);
+  $('t-nov').innerHTML = `<thead><tr><th>Lote</th><th>Hoja</th><th class="n">Fila</th><th>ID línea</th><th>Tipo</th><th>Motivo</th></tr></thead><tbody>` +
+    rows.map(n => `<tr><td>${esc(n.lote)}</td><td>${esc(n.hoja)}</td><td class="n">${n.fila}</td><td>${esc(n.id_linea)}</td><td><span class="pill ${n.tipo === 'RECHAZO' ? 'p-bad' : n.tipo === 'CORRECCION' ? 'p-na' : n.tipo === 'REPETICION' ? 'p-warn' : 'p-ok'}">${n.tipo}</span></td><td>${esc(n.motivo)}</td></tr>`).join('') + '</tbody>';
+}
+
+/* ---------- ESTÁTICO: operación y mercado ---------- */
+const TEXTO = {
+  manual: [
+    "Abra el informe con #admin al final de la dirección y entre con la clave de administración.",
+    "Tenga a la mano la entrega del mes (.xlsx) con las hojas Ventas y Metas. No cambie nombres de columnas.",
+    "Seleccione una o varias entregas con «Seleccionar archivos». El sistema las lee en su navegador.",
+    "Presione «Cargar y publicar». Las entregas se procesan en orden de lote, no en el orden de selección.",
+    "Lea el mensaje de resultado: lote, filas nuevas, correcciones, repeticiones y rechazos.",
+    "Si una entrega no tiene una hoja o columna requerida, no se carga nada y lo publicado no cambia. Corrija el archivo y repita el paso 3.",
+    "Revise la pestaña «Novedades y calidad». Corrija en origen los rechazos que sean error de captura.",
+    "Confirme el cuadre: metas fuente = metas en grupos, y venta de líneas = venta de grupos.",
+    "Si algo no cuadra, presione «Revertir última publicación» y avise al responsable de datos.",
+    "El enlace de consulta no cambia. Los cambios se ven en menos de 3 minutos."
+  ],
+  reglas: [
+    "Importe = cantidad × precio unitario − descuento (USD), redondeado a 2 decimales por línea. Devolución resta.",
+    "Versión mayor reemplaza; misma versión y mismo contenido es repetición; mismo contenido distinto es conflicto y se conserva lo cargado.",
+    "Comisión por grupo mes × ejecutivo × marca: menos de 90 % → 0 %; 90 % a <100 % → 1 %; 100 % a <110 % → 2 %; ≥110 % → 3 %. Se suma después.",
+    "Sin meta o meta 0 → «Sin meta» y comisión 0. El tramo usa el cumplimiento sin redondear."
+  ],
+  competidores: [
+    {nombre:"Papelesa", resumen:"Empresa familiar ecuatoriana presente en el mercado desde 1970. Desde 2008 opera un canal corporativo de suministros de oficina para pymes y grandes empresas, con fuerte demanda en tóner y cartuchos. La fuente es un trabajo académico de ESPOL: verifique la vigencia de sus cifras.", url:"https://www.dspace.espol.edu.ec/bitstream/123456789/16293/1/Implementaci%c3%b3n%20de%20un%20Plan%20de%20Negocios%20para%20Productos%20no%20Tradicionales%20en%20la%20Industria%20Papelera.pdf", fuente:"Fuente: plan de negocios ESPOL (repositorio dspace.espol.edu.ec)"},
+    {nombre:"Offisup (Comercializadora Suministros de Oficina Offisup C.A.)", resumen:"Comercializadora con sede en Guayaquil, constituida en 2015. Según el perfil de EMIS, sus ingresos por ventas bajaron 21,17 % en 2025. Compite por las mismas cuentas corporativas y de gobierno.", url:"https://www.emis.com/php/company-profile/EC/Comercializadora_Suministros_de_Oficina_Offisup_CA_en_4914675.html", fuente:"Fuente: perfil de empresa EMIS (emis.com)"}
+  ]
+};
+function renderTextos() {
+  $('op-pasos').innerHTML = `<div class="warnbox"><b>Actualización:</b> la carga se hace desde este mismo enlace con #admin. Las entregas se guardan en el servidor, no en el navegador.</div><h3>Pasos para actualizar</h3>` +
+    TEXTO.manual.map((p, i) => `<div class="step"><b class="num">${i + 1}</b><div>${p}</div></div>`).join('');
+  $('op-super').innerHTML = `<h3>Reglas que aplica el informe</h3><ul style="line-height:1.55;padding-left:18px">${TEXTO.reglas.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  $('mk-comp').innerHTML = `<h3>Dos competidores reales</h3>` + TEXTO.competidores.map(c => `<div class="comp"><h4>${c.nombre}</h4><div class="small">${c.resumen}</div><div style="margin-top:6px"><a href="${c.url}" target="_blank" rel="noopener">${c.fuente}</a></div></div>`).join('');
+  // Insight y recomendación calculados con los datos publicados
+  const L = D.lineas, tot = L.reduce((s, l) => s + l.importe, 0) || 1;
+  const sumBy = f => { const m = new Map(); for (const l of L) m.set(f(l), (m.get(f(l)) || 0) + l.importe); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const val = (arr, k) => (arr.find(x => x[0] === k) || [k, 0])[1];
+  const p = x => nf(x / tot * 100, 1) + ' %';
+  const mob = val(sumBy(l => l.categoria), 'MOBILIARIO');
+  const sil = val(sumBy(l => l.producto_nombre), 'SILLA ERGONÓMICA');
+  const gob = val(sumBy(l => l.segmento), 'GOBIERNO');
+  const [topCli, topV] = sumBy(l => l.cliente_nombre)[0] || ['—', 0];
+  const peor = D.grupos.filter(g => g.brecha != null).sort((a, b) => a.brecha - b.brecha)[0];
+  $('mk-rec').innerHTML = `<h3>Insight y recomendación</h3>
+    <div class="quote"><b>Insight: la venta depende de muy pocas líneas.</b><br>Mobiliario es ${p(mob)} de la venta neta. Una sola referencia, la silla ergonómica, aporta ${p(sil)}. El segmento Gobierno concentra ${p(gob)} y un cliente (${esc(topCli)}) explica ${p(topV)}.</div>
+    ${peor ? `<div class="warnbox"><b>Recomendación: revise la mayor brecha antes de pagar comisiones.</b><br>La brecha más grande es ${esc(peor.ejecutivo_nombre)} en ${esc(peor.marca)} (${mesLbl(peor.mes)}): ${usd(peor.brecha)} frente a la meta. Confirme la meta con gerencia y reduzca la dependencia de una sola referencia y de un solo cliente.</div>` : ''}`;
+}
+
+/* ---------- carga de datos desde la API ---------- */
+async function cargarDatos() {
+  const r = await fetch('/api/datos', {cache: 'no-store'});
+  if (!r.ok) { $('s-resumen').querySelector('.sec-h').insertAdjacentHTML('afterend', '<div class="warnbox">Aún no hay datos publicados. Cargue las entregas desde #admin.</div>'); if (location.hash === '#admin') return mostrarAdmin(); return; }
+  D = await r.json();
+  initFiltros(); renderTextos(); render();
+  if (location.hash === '#admin') mostrarAdmin();
+}
+
+/* ---------- administración ---------- */
+function mostrarAdmin() {
+  $('tab-admin').style.display = '';
+  document.querySelector('#tabs [data-t="admin"]').click();
+  const estado = D ? `<b>Última publicación:</b> ${D.ultima_actualizacion_ok_ecuador} (hora Ecuador)<br><b>Fecha de corte:</b> ${D.fecha_corte}<br><b>Entregas:</b> ${D.lotes.filter(l => !l.estado).map(l => l.lote).join(' + ')}<br><b>Líneas vigentes:</b> ${D.control.lineas_vigentes}` : 'Sin datos publicados todavía.';
+  $('a-estado').innerHTML = estado;
+}
+async function sha256(buf) {
+  const d = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function leerEntrega(file) {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, {type: 'array', cellDates: false});
+  const hojas = {};
+  for (const nombre of wb.SheetNames) {
+    if (nombre === 'Notas' || nombre === 'Diccionario') continue;
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[nombre], {header: 1, raw: true, defval: null, blankrows: false});
+    if (!aoa.length) continue;
+    const hdr = aoa[0].map(h => (h == null ? '' : String(h).trim()));
+    const filas = aoa.slice(1).map(row => { const o = {}; hdr.forEach((h, j) => { if (h) o[h] = row[j] ?? null; }); return o; })
+      .filter(o => Object.values(o).some(v => v !== null && v !== ''));
+    hojas[nombre] = {hdr, filas};
+  }
+  return {nombre: file.name, hash: await sha256(buf), hojas};
+}
+function logA(html) { $('a-log').innerHTML = html; }
+async function apiAdmin(body) {
+  const r = await fetch('/api/datos', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + $('a-token').value}, body: JSON.stringify(body)});
+  let j = {}; try { j = await r.json(); } catch {}
+  return {status: r.status, body: j};
+}
+$('a-cargar')?.addEventListener('click', async () => {
+  const files = [...$('a-files').files];
+  if (!files.length) return logA('Seleccione al menos un archivo .xlsx.');
+  if (!$('a-token').value) return logA('Escriba la clave de administración.');
+  logA('Leyendo entregas en su navegador…');
+  try {
+    const lotes = [];
+    for (const f of files) lotes.push(await leerEntrega(f));
+    logA('Publicando en el servidor…');
+    const res = await apiAdmin({accion: 'cargar', lotes});
+    if (res.status === 200) {
+      const c = res.body.control;
+      logA(`<b>Publicado.</b> Venta ${usd(c.total_venta_lineas)} · Meta ${usd(c.total_meta_en_grupos)} · Comisión ${usd(c.total_comision)} · Novedades ${res.body.novedades}.<br>Nuevas: ${res.body.nuevas_entregas.join(', ') || 'ninguna (ya estaban cargadas)'}.`);
+      await cargarDatos();
+    } else {
+      logA(`<b>No se cargó nada.</b> ${esc(res.body.error || 'Error')}${res.body.detalle ? '<br>' + res.body.detalle.map(d => esc(d.archivo + ': ' + d.error)).join('<br>') : ''}`);
+    }
+  } catch (e) { logA('Error: ' + esc(e.message)); }
+});
+$('a-revertir')?.addEventListener('click', async () => {
+  if (!$('a-token').value) return logA('Escriba la clave de administración.');
+  const res = await apiAdmin({accion: 'revertir'});
+  logA(res.status === 200 ? esc(res.body.mensaje) : esc(res.body.error || 'Error'));
+  if (res.status === 200) await cargarDatos();
+});
+
+/* ---------- navegación ---------- */
+function render() {
+  renderResumen(); renderEjecutivos(); renderMarcas(); renderConcentracion(); renderCalidad();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === 's-' + b.dataset.t));
+  window.scrollTo({top: 0});
+  setTimeout(() => Object.values(charts).forEach(c => c.resize()), 50);
+});
+cargarDatos();
+</script>
+</body>
+</html>

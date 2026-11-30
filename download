@@ -1,0 +1,6 @@
+# Archivos de origen (confidenciales): nunca al repositorio
+*.xlsx
+*.docx
+*.csv
+__pycache__/
+*.json

@@ -1,0 +1,7 @@
+{
+  "name": "altavista-informe",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node tests/prueba_api.mjs" },
+  "dependencies": { "@netlify/blobs": "^9.0.0" }
+}
